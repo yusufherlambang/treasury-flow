@@ -1,28 +1,59 @@
-
 services:
 
   postgres:
     image: postgres:16-alpine
     container_name: treasury-postgres
     restart: unless-stopped
-
     environment:
       POSTGRES_USER: treasury
       POSTGRES_PASSWORD: treasury
       POSTGRES_DB: postgres
-
     ports:
       - "5432:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database/init:/docker-entrypoint-initdb.d:ro
-
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U treasury -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  transaction-service:
+    build:
+      context: ./transaction-service
+      dockerfile: Dockerfile
+    container_name: treasury-transaction-service
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://postgres:5432/treasury_transaction
+      DB_USERNAME: treasury
+      DB_PASSWORD: treasury
+      SETTLEMENT_SERVICE_URL: http://settlement-service:8082
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  settlement-service:
+    build:
+      context: ./settlement-service
+      dockerfile: Dockerfile
+    container_name: treasury-settlement-service
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/treasury_settlement
+      DB_USERNAME: treasury
+      DB_PASSWORD: treasury
+      TRANSACTION_SERVICE_URL: http://transaction-service:8081
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres_data:
