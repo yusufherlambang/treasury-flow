@@ -1,6 +1,7 @@
 package com.treasuryflow.transaction.controller;
 
 import com.treasuryflow.transaction.dto.request.UpdateTransactionStatusRequest;
+import com.treasuryflow.transaction.dto.response.TransactionAnalyticsResponse;
 
 import com.treasuryflow.transaction.dto.request.TransactionRequest;
 import com.treasuryflow.transaction.dto.response.TransactionResponse;
@@ -65,6 +66,14 @@ public class TransactionController {
 
         return ResponseEntity.ok(
                 transactionService.updateTransactionStatus(reference, request)
+        );
+    }
+
+    @GetMapping("/analytics")
+    public ResponseEntity<TransactionAnalyticsResponse> getTransactionAnalytics() {
+
+        return ResponseEntity.ok(
+                transactionService.getTransactionAnalytics()
         );
     }
 

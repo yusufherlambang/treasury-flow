@@ -4,6 +4,7 @@ import com.treasuryflow.transaction.client.SettlementClient;
 import com.treasuryflow.transaction.client.dto.SettlementResponse;
 
 import com.treasuryflow.transaction.dto.request.UpdateTransactionStatusRequest;
+import com.treasuryflow.transaction.dto.response.TransactionAnalyticsResponse;
 
 import com.treasuryflow.transaction.dto.request.TransactionRequest;
 import com.treasuryflow.transaction.dto.response.TransactionResponse;
@@ -22,6 +23,9 @@ import java.util.stream.Collectors;
 
 import java.time.LocalDate;
 import java.util.UUID;
+
+import java.util.Map;
+import java.math.BigDecimal;
 
 
 @Service
@@ -144,6 +148,44 @@ public class TransactionService {
         Transaction updated = transactionRepository.save(transaction);
 
         return mapToResponse(updated);
+    }
+
+    @Transactional(readOnly = true)
+    public TransactionAnalyticsResponse getTransactionAnalytics() {
+
+        List<Transaction> transactions = transactionRepository.findAll();
+
+        Map<TransactionStatus, Long> countByStatus =
+                transactions.stream()
+                        .collect(Collectors.groupingBy(
+                                Transaction::getTransactionStatus,
+                                Collectors.counting()
+                        ));
+
+        Map<TransactionType, Long> countByType =
+                transactions.stream()
+                        .collect(Collectors.groupingBy(
+                                Transaction::getTransactionType,
+                                Collectors.counting()
+                        ));
+
+        Map<String, BigDecimal> totalBuyAmountByCurrency =
+                transactions.stream()
+                        .collect(Collectors.groupingBy(
+                                Transaction::getBuyCurrency,
+                                Collectors.reducing(
+                                        BigDecimal.ZERO,
+                                        Transaction::getBuyAmount,
+                                        BigDecimal::add
+                                )
+                        ));
+
+        return new TransactionAnalyticsResponse(
+                transactions.size(),
+                countByStatus,
+                countByType,
+                totalBuyAmountByCurrency
+        );
     }
 
     //---------------------------------------------------
