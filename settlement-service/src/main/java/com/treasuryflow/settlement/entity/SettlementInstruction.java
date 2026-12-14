@@ -1,4 +1,3 @@
-
 package com.treasuryflow.settlement.entity;
 
 import com.treasuryflow.settlement.enums.SettlementStatus;
@@ -55,6 +54,10 @@ public class SettlementInstruction {
 
     protected SettlementInstruction() {
         // Required by JPA
+    }
+
+    public static SettlementInstruction create() {
+        return new SettlementInstruction();
     }
 
     @PrePersist

@@ -1,4 +1,3 @@
-
 package com.treasuryflow.transaction.entity;
 
 import com.treasuryflow.transaction.enums.TransactionStatus;
@@ -87,6 +86,10 @@ public class Transaction {
 
     protected Transaction() {
         // Required by JPA
+    }
+
+    public static Transaction create() {
+        return new Transaction();
     }
 
     @PrePersist
