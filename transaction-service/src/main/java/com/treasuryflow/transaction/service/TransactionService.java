@@ -3,6 +3,8 @@ package com.treasuryflow.transaction.service;
 import com.treasuryflow.transaction.client.SettlementClient;
 import com.treasuryflow.transaction.client.dto.SettlementResponse;
 
+import com.treasuryflow.transaction.dto.request.UpdateTransactionStatusRequest;
+
 import com.treasuryflow.transaction.dto.request.TransactionRequest;
 import com.treasuryflow.transaction.dto.response.TransactionResponse;
 import com.treasuryflow.transaction.entity.Transaction;
@@ -107,6 +109,44 @@ public class TransactionService {
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
+
+    @Transactional
+    public TransactionResponse updateTransactionStatus(
+            String transactionReference,
+            UpdateTransactionStatusRequest request) {
+
+        Transaction transaction = transactionRepository
+                .findByTransactionReference(transactionReference)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Transaction not found"
+                ));
+
+        TransactionStatus newStatus = request.getTransactionStatus();
+
+        if (newStatus != TransactionStatus.SETTLED
+                && newStatus != TransactionStatus.FAILED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Transaction status must be SETTLED or FAILED"
+            );
+        }
+
+        if (transaction.getTransactionStatus() != TransactionStatus.PROCESSING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only PROCESSING transactions can be updated"
+            );
+        }
+
+        transaction.setTransactionStatus(newStatus);
+
+        Transaction updated = transactionRepository.save(transaction);
+
+        return mapToResponse(updated);
+    }
+
+    //---------------------------------------------------
 
     private void validateTransaction(TransactionRequest request) {
 

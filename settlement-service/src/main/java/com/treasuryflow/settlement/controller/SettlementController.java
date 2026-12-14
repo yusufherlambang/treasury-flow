@@ -1,5 +1,7 @@
 package com.treasuryflow.settlement.controller;
 
+import com.treasuryflow.settlement.dto.UpdateSettlementStatusRequest;
+
 import com.treasuryflow.settlement.dto.request.SettlementRequest;
 import com.treasuryflow.settlement.dto.response.SettlementResponse;
 import com.treasuryflow.settlement.service.SettlementService;
@@ -39,5 +41,15 @@ public class SettlementController {
                 settlementService.getSettlementByReference(reference);
 
         return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{reference}/status")
+    public ResponseEntity<SettlementResponse> updateSettlementStatus(
+            @PathVariable String reference,
+            @Valid @RequestBody UpdateSettlementStatusRequest request) {
+
+        return ResponseEntity.ok(
+                settlementService.updateSettlementStatus(reference, request)
+        );
     }
 }

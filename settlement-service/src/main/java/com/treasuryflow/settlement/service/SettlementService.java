@@ -1,5 +1,8 @@
 package com.treasuryflow.settlement.service;
 
+import com.treasuryflow.settlement.dto.UpdateSettlementStatusRequest;
+import com.treasuryflow.settlement.client.TransactionClient;
+
 import com.treasuryflow.settlement.dto.request.SettlementRequest;
 import com.treasuryflow.settlement.dto.response.SettlementResponse;
 import com.treasuryflow.settlement.entity.SettlementInstruction;
@@ -18,10 +21,22 @@ public class SettlementService {
 
     private final SettlementInstructionRepository settlementRepository;
 
+    private final TransactionClient transactionClient;
+
     public SettlementService(
-            SettlementInstructionRepository settlementRepository) {
+            SettlementInstructionRepository settlementRepository,
+            TransactionClient transactionClient) {
+
         this.settlementRepository = settlementRepository;
+        this.transactionClient = transactionClient;
     }
+
+//    private final SettlementInstructionRepository settlementInstructionRepository;
+//
+//    public SettlementService(
+//            SettlementInstructionRepository settlementInstructionRepository) {
+//        this.settlementInstructionRepository = settlementInstructionRepository;
+//    }
 
     @Transactional
     public SettlementResponse createSettlement(SettlementRequest request) {
@@ -61,6 +76,63 @@ public class SettlementService {
 
         return mapToResponse(instruction);
     }
+
+    @Transactional
+    public SettlementResponse updateSettlementStatus(
+            String settlementReference,
+            UpdateSettlementStatusRequest request) {
+
+        SettlementInstruction settlement = settlementRepository
+                .findBySettlementReference(settlementReference)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Settlement not found"
+                ));
+
+        SettlementStatus newStatus = request.getSettlementStatus();
+
+        if (newStatus == SettlementStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Settlement cannot be changed to PENDING"
+            );
+        }
+
+        if (settlement.getSettlementStatus() != SettlementStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Settlement has already been processed"
+            );
+        }
+
+        if (newStatus == SettlementStatus.FAILED
+                && (request.getFailureReason() == null
+                || request.getFailureReason().isBlank())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Failure reason is required when settlement fails"
+            );
+        }
+
+        settlement.setSettlementStatus(newStatus);
+        settlement.setFailureReason(
+                newStatus == SettlementStatus.FAILED
+                        ? request.getFailureReason()
+                        : null
+        );
+
+        SettlementInstruction updated = settlementRepository.save(settlement);
+
+        // Notify Transaction Service
+        transactionClient.updateTransactionStatus(
+                updated.getTransactionReference(),
+                updated.getSettlementStatus()
+        );
+
+        return mapToResponse(updated);
+    }
+
+    //------------------------------------------------------------
 
     private String generateSettlementReference() {
         return "STL-" + UUID.randomUUID()

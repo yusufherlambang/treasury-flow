@@ -1,5 +1,7 @@
 package com.treasuryflow.transaction.controller;
 
+import com.treasuryflow.transaction.dto.request.UpdateTransactionStatusRequest;
+
 import com.treasuryflow.transaction.dto.request.TransactionRequest;
 import com.treasuryflow.transaction.dto.response.TransactionResponse;
 import com.treasuryflow.transaction.service.TransactionService;
@@ -12,6 +14,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+
+import org.springframework.web.bind.annotation.PatchMapping;
 
 @RestController
 @RequestMapping("/api/v1/transactions")
@@ -53,4 +57,15 @@ public class TransactionController {
 
         return ResponseEntity.ok(response);
     }
+
+    @PatchMapping("/{reference}/status")
+    public ResponseEntity<TransactionResponse> updateTransactionStatus(
+            @PathVariable String reference,
+            @Valid @RequestBody UpdateTransactionStatusRequest request) {
+
+        return ResponseEntity.ok(
+                transactionService.updateTransactionStatus(reference, request)
+        );
+    }
+
 }
