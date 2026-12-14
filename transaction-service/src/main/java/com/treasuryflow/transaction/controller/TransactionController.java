@@ -2,6 +2,7 @@ package com.treasuryflow.transaction.controller;
 
 import com.treasuryflow.transaction.dto.request.UpdateTransactionStatusRequest;
 import com.treasuryflow.transaction.dto.response.TransactionAnalyticsResponse;
+import com.treasuryflow.transaction.dto.response.TransactionReportResponse;
 
 import com.treasuryflow.transaction.dto.request.TransactionRequest;
 import com.treasuryflow.transaction.dto.response.TransactionResponse;
@@ -11,12 +12,12 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/transactions")
@@ -76,5 +77,16 @@ public class TransactionController {
                 transactionService.getTransactionAnalytics()
         );
     }
+
+    @GetMapping("/report")
+    public ResponseEntity<List<TransactionReportResponse>> getTransactionReport(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate) {
+
+        return ResponseEntity.ok(
+                transactionService.getTransactionReport(startDate, endDate)
+        );
+    }
+
 
 }

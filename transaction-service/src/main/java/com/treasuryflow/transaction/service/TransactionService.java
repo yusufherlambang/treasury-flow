@@ -6,6 +6,9 @@ import com.treasuryflow.transaction.client.dto.SettlementResponse;
 import com.treasuryflow.transaction.dto.request.UpdateTransactionStatusRequest;
 import com.treasuryflow.transaction.dto.response.TransactionAnalyticsResponse;
 
+import com.treasuryflow.transaction.dto.response.TransactionReportResponse;
+import com.treasuryflow.transaction.repository.TransactionReportProjection;
+
 import com.treasuryflow.transaction.dto.request.TransactionRequest;
 import com.treasuryflow.transaction.dto.response.TransactionResponse;
 import com.treasuryflow.transaction.entity.Transaction;
@@ -187,6 +190,38 @@ public class TransactionService {
                 totalBuyAmountByCurrency
         );
     }
+
+    @Transactional(readOnly = true)
+    public List<TransactionReportResponse> getTransactionReport(
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("Start date and end date are required");
+        }
+
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException(
+                    "Start date must not be after end date"
+            );
+        }
+
+        List<TransactionReportProjection> reports =
+                transactionRepository.getTransactionReport(startDate, endDate);
+
+        return reports.stream()
+                .map(report -> new TransactionReportResponse(
+                        report.getTransactionType(),
+                        report.getTransactionStatus(),
+                        report.getBuyCurrency(),
+                        report.getTotalTransactions(),
+                        report.getTotalBuyAmount(),
+                        report.getTotalSellAmount(),
+                        report.getTransactionCategory()
+                ))
+                .toList();
+    }
+
 
     //---------------------------------------------------
 
